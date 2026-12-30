@@ -10,6 +10,7 @@ import CurrentConditions from "./components/CurrentConditions";
 import SunriseSunset from "./components/SunriseSunset";
 import HourlyDetails from "./components/HourlyDetails";
 import ExtraInsights from "./components/ExtraInsights";
+import Footer from "./components/Footer";
 import { findCity, getWeather } from "./services/weatherApi";
 const DEFAULT_CITY = "Tiruchirappalli, TN";
 const STORAGE_KEY = "lastCity";
@@ -247,6 +248,8 @@ export default function App() {
             </Box>
           )
         )}
+
+        <Footer />
       </Container>
     </ThemeProvider>
   );

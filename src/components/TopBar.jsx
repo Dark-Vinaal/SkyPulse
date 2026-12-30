@@ -17,6 +17,7 @@ import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import LightModeRoundedIcon from "@mui/icons-material/LightModeRounded";
 import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
+import AirRoundedIcon from "@mui/icons-material/AirRounded";
 const QUICK_CITIES = [
   { label: "Trichy", query: "Tiruchirappalli" },
   { label: "Chennai", query: "Chennai" },
@@ -53,6 +54,47 @@ export default function TopBar({
           flexWrap: "wrap",
         }}
       >
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 0.75,
+            pr: { xs: 0, sm: 0.5 },
+            mr: { xs: "auto", sm: 0 },
+          }}
+        >
+          <Box
+            sx={{
+              width: 34,
+              height: 34,
+              borderRadius: "12px",
+              display: "grid",
+              placeItems: "center",
+              bgcolor: isLight
+                ? "rgba(30, 136, 229, 0.12)"
+                : "rgba(100, 181, 246, 0.14)",
+              color: theme.palette.primary.main,
+              border: `1px solid ${
+                isLight ? "rgba(30, 136, 229, 0.2)" : "rgba(100, 181, 246, 0.22)"
+              }`,
+            }}
+          >
+            <AirRoundedIcon sx={{ fontSize: 20 }} />
+          </Box>
+          <Typography
+            variant="h6"
+            sx={{
+              fontWeight: 800,
+              fontSize: { xs: "1rem", sm: "1.1rem" },
+              letterSpacing: "-0.02em",
+              color: "text.primary",
+              whiteSpace: "nowrap",
+            }}
+          >
+            SkyPulse
+          </Typography>
+        </Box>
+
         <Paper
           component="form"
           onSubmit={onSubmit}
