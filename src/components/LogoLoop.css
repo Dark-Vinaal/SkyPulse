@@ -1,0 +1,54 @@
+.logoloop-root {
+  position: relative;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  padding-top: var(--logoloop-pad, 4px);
+  padding-bottom: var(--logoloop-pad, 4px);
+}
+
+.logoloop-root[data-draggable] {
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+}
+
+.logoloop-root[data-dragging],
+.logoloop-root[data-dragging] * {
+  cursor: grabbing;
+}
+
+.logoloop-track {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  width: max-content;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+}
+
+.logoloop-list {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  list-style: none;
+  align-items: center;
+}
+
+.logoloop-item {
+  position: relative;
+  flex: none;
+  margin-right: var(--logoloop-gap, 10px);
+  line-height: 1;
+}
+
+.logoloop-content {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logoloop-root * {
+    transition: none !important;
+  }
+}
