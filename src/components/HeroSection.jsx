@@ -1,9 +1,9 @@
 import React from "react";
-import { Card, CardContent, Box, Typography, Chip } from "@mui/material";
-import WeatherIcon from "./WeatherIcon";
+import { Card, CardContent, Box, Typography, Chip, useTheme } from "@mui/material";
+import AnimatedWeatherIcon from "./AnimatedWeatherIcon";
 import InfinityUnitToggle from "./InfinityUnitToggle";
-import WeatherEffectLayer from "./weatherEffects/WeatherEffectLayer";
 import { convertTemp, getWeatherInfo } from "../services/weatherApi";
+
 export default function HeroSection({
   place,
   current,
@@ -12,6 +12,10 @@ export default function HeroSection({
   onToggleUnit,
   isDayMode,
 }) {
+  const theme = useTheme();
+  const surface = theme.climate.surface;
+  const isLight = theme.palette.mode === "light";
+
   const weatherInfo = getWeatherInfo(current.weather_code);
   const currentTemp = convertTemp(current.temperature_2m, unit);
   const feelsLike = convertTemp(current.apparent_temperature, unit);
@@ -21,21 +25,18 @@ export default function HeroSection({
     .filter(Boolean)
     .join(", ");
   const isDayFlag = isDayMode ? 1 : 0;
+
   return (
     <Card
       sx={{
         position: "relative",
         overflow: "hidden",
-        background: isDayMode
-          ? "linear-gradient(145deg, #d8eafc 0%, #eaf3fc 52%, #f7fbff 100%)"
-          : "linear-gradient(145deg, #212a34 0%, #191f26 60%, #161c22 100%)",
-        transition: "background 0.45s ease",
+        background: surface.heroBg,
+        backgroundColor: "transparent",
+        transition:
+          "background 0.45s ease, border-color 0.35s ease, box-shadow 0.35s ease",
       }}
     >
-      <WeatherEffectLayer
-        weatherCode={current.weather_code}
-        isDay={isDayFlag}
-      />
       <CardContent
         sx={{
           position: "relative",
@@ -59,10 +60,9 @@ export default function HeroSection({
               label="Now"
               size="small"
               sx={{
-                bgcolor: isDayMode
-                  ? "rgba(30, 136, 229, 0.14)"
-                  : "rgba(100, 181, 246, 0.14)",
-                color: isDayMode ? "#1565c0" : "#90caf9",
+                bgcolor: surface.activeBg,
+                border: `1px solid ${surface.activeBorder}`,
+                color: theme.palette.primary.main,
                 fontWeight: 700,
                 fontSize: "0.75rem",
                 mb: 0.75,
@@ -135,10 +135,10 @@ export default function HeroSection({
             <InfinityUnitToggle unit={unit} onToggle={onToggleUnit} />
           </Box>
           <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-            <WeatherIcon
+            <AnimatedWeatherIcon
               icon={weatherInfo.icon}
               isDay={isDayFlag}
-              sx={{ fontSize: { xs: 56, sm: 72, md: 80 } }}
+              size={86}
             />
           </Box>
         </Box>
@@ -147,7 +147,7 @@ export default function HeroSection({
             variant="body2"
             sx={{
               fontWeight: 600,
-              color: isDayMode ? "#334155" : "#cbd5e1",
+              color: isLight ? "text.primary" : "#dbeafe",
             }}
           >
             High {highTemp}° · Low {lowTemp}°
@@ -161,7 +161,7 @@ export default function HeroSection({
           height: 6,
           width: "100%",
           background:
-            "linear-gradient(90deg, rgba(100,181,246,0.45) 0%, rgba(255,213,79,0.55) 50%, rgba(174,213,129,0.45) 100%)",
+            "linear-gradient(90deg, rgba(100,181,246,0.5) 0%, rgba(255,213,79,0.58) 50%, rgba(174,213,129,0.48) 100%)",
         }}
       />
     </Card>

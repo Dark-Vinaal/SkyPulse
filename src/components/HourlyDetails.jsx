@@ -8,15 +8,18 @@ import {
   ToggleButton,
   useTheme,
 } from "@mui/material";
+
 export default function HourlyDetails({ hourly }) {
   const theme = useTheme();
-  const isLight = theme.palette.mode === "light";
+  const surface = theme.climate.surface;
   const [tab, setTab] = useState("precipitation");
+
   if (!hourly || !hourly.time) return null;
   const now = new Date();
   const currentIdx = hourly.time.findIndex((t) => new Date(t) >= now);
   const startIdx = currentIdx > 0 ? currentIdx : 0;
   const slice = hourly.time.slice(startIdx, startIdx + 8);
+
   const getMetricValue = (idx) => {
     const dataIdx = startIdx + idx;
     if (tab === "precipitation") {
@@ -27,21 +30,17 @@ export default function HourlyDetails({ hourly }) {
     }
     return Math.round(hourly.relative_humidity_2m?.[dataIdx] ?? 0);
   };
+
   const values = slice.map((_, idx) => getMetricValue(idx));
   const maxVal = Math.max(tab === "wind" ? 40 : 100, ...values);
   const unitLabel = tab === "wind" ? "km/h" : "%";
   const barColor =
     tab === "precipitation"
-      ? isLight
-        ? "#1e88e5"
-        : "#64b5f6"
+      ? theme.palette.primary.main
       : tab === "wind"
-      ? isLight
-        ? "#f59e0b"
-        : "#ffd54f"
-      : isLight
-      ? "#0284c7"
-      : "#4fc3f7";
+      ? theme.palette.secondary.main
+      : theme.climate.humidityAccent;
+
   return (
     <Card>
       <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
@@ -67,9 +66,8 @@ export default function HourlyDetails({ hourly }) {
             size="small"
             aria-label="Hourly detail metric"
             sx={{
-              bgcolor: isLight
-                ? "rgba(15, 23, 42, 0.05)"
-                : "rgba(255, 255, 255, 0.04)",
+              bgcolor: surface.trackBg,
+              border: `1px solid ${surface.border}`,
               borderRadius: "999px",
               p: 0.35,
               "& .MuiToggleButton-root": {
@@ -82,11 +80,9 @@ export default function HourlyDetails({ hourly }) {
                 py: 0.45,
                 color: "text.secondary",
                 "&.Mui-selected": {
-                  bgcolor: isLight ? "#ffffff" : "#2b323b",
+                  bgcolor: surface.activeBg,
                   color: "text.primary",
-                  boxShadow: isLight
-                    ? "0 2px 6px rgba(15,23,42,0.08)"
-                    : "none",
+                  boxShadow: surface.highlight,
                 },
               },
             }}
@@ -141,9 +137,7 @@ export default function HourlyDetails({ hourly }) {
                     width: "100%",
                     maxWidth: 26,
                     height: 68,
-                    bgcolor: isLight
-                      ? "rgba(15, 23, 42, 0.07)"
-                      : "rgba(255, 255, 255, 0.05)",
+                    bgcolor: surface.barTrack,
                     borderRadius: "999px",
                     display: "flex",
                     alignItems: "flex-end",

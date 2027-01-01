@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { Box, Container, Skeleton, ThemeProvider, CssBaseline } from "@mui/material";
-import dayTheme from "./theme/day";
-import nightTheme from "./theme/night";
+import {
+  resolveClimateTokens,
+  buildClimateTheme,
+} from "./theme/climateResolver";
 import TopBar from "./components/TopBar";
 import HeroSection from "./components/HeroSection";
 import HourlyForecast from "./components/HourlyForecast";
@@ -9,64 +11,75 @@ import DailyForecast from "./components/DailyForecast";
 import CurrentConditions from "./components/CurrentConditions";
 import SunriseSunset from "./components/SunriseSunset";
 import HourlyDetails from "./components/HourlyDetails";
-import ExtraInsights from "./components/ExtraInsights";
+import InsightsCard from "./components/InsightsCard";
+import MoonPhaseCard from "./components/MoonPhaseCard";
 import Footer from "./components/Footer";
-import { findCity, getWeather } from "./services/weatherApi";
+import WeatherEffectLayer from "./components/weatherEffects/WeatherEffectLayer";
+import { findCity, getAirQuality, getWeather } from "./services/weatherApi";
+
 const DEFAULT_CITY = "Tiruchirappalli, TN";
 const STORAGE_KEY = "lastCity";
+const CARD_MODE_KEY = "cardSurfaceMode";
 const AUTO_REFRESH_MS = 10 * 60 * 1000;
-function resolveIsDay(weather) {
-  if (weather?.current?.is_day === 1) return true;
-  if (weather?.current?.is_day === 0) return false;
-  const currentTime = weather?.current?.time
-    ? new Date(weather.current.time)
-    : null;
-  const sunrise = weather?.daily?.sunrise?.[0]
-    ? new Date(weather.daily.sunrise[0])
-    : null;
-  const sunset = weather?.daily?.sunset?.[0]
-    ? new Date(weather.daily.sunset[0])
-    : null;
-  if (currentTime && sunrise && sunset) {
-    return currentTime >= sunrise && currentTime < sunset;
+
+function getLocalDateKey(isoStr) {
+  if (typeof isoStr === "string" && isoStr.length >= 10) {
+    return isoStr.slice(0, 10);
   }
-  const hour = new Date().getHours();
-  return hour >= 6 && hour < 18;
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate()
+  ).padStart(2, "0")}`;
 }
+
 export default function App() {
   const [cityInput, setCityInput] = useState("");
   const [unit, setUnit] = useState("C");
-  const [themeOverride, setThemeOverride] = useState(null); 
+  const [cardMode, setCardMode] = useState(() => {
+    try {
+      const saved = localStorage.getItem(CARD_MODE_KEY);
+      return saved === "colored" ? "colored" : "glass";
+    } catch {
+      return "glass";
+    }
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [lastUpdated, setLastUpdated] = useState("");
   const [place, setPlace] = useState(null);
   const [weather, setWeather] = useState(null);
+  const [airQuality, setAirQuality] = useState(null);
   const activePlaceRef = useRef(null);
-  const autoIsDay = useMemo(() => resolveIsDay(weather), [weather]);
-  const isDayMode =
-    themeOverride === "light"
-      ? true
-      : themeOverride === "dark"
-      ? false
-      : autoIsDay;
-  const activeTheme = isDayMode ? dayTheme : nightTheme;
+
+  const climateTokens = useMemo(
+    () => resolveClimateTokens(weather),
+    [weather]
+  );
+  const activeTheme = useMemo(
+    () => buildClimateTheme(climateTokens, cardMode),
+    [climateTokens, cardMode]
+  );
+
   const formatUpdatedTime = () => {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, "0");
     const mm = String(now.getMinutes()).padStart(2, "0");
     return `Updated ${hh}:${mm}`;
   };
+
   const loadByCoords = useCallback(async (targetPlace, saveToStorage = true) => {
     setLoading(true);
     setError("");
     try {
-      const data = await getWeather(targetPlace.latitude, targetPlace.longitude);
+      const [data, aqData] = await Promise.all([
+        getWeather(targetPlace.latitude, targetPlace.longitude),
+        getAirQuality(targetPlace.latitude, targetPlace.longitude),
+      ]);
       setPlace(targetPlace);
       setWeather(data);
+      setAirQuality(aqData);
       activePlaceRef.current = targetPlace;
       setLastUpdated(formatUpdatedTime());
-      setThemeOverride(null); 
       if (saveToStorage && targetPlace.name) {
         localStorage.setItem(STORAGE_KEY, targetPlace.name);
       }
@@ -76,6 +89,7 @@ export default function App() {
       setLoading(false);
     }
   }, []);
+
   const searchCity = useCallback(
     async (query) => {
       const trimmed = query.trim();
@@ -95,11 +109,13 @@ export default function App() {
     },
     [loadByCoords]
   );
+
   useEffect(() => {
     const savedCity = localStorage.getItem(STORAGE_KEY);
     const initialQuery = savedCity && savedCity.trim() ? savedCity : DEFAULT_CITY;
     searchCity(initialQuery);
   }, [searchCity]);
+
   useEffect(() => {
     const interval = setInterval(() => {
       if (!document.hidden && activePlaceRef.current) {
@@ -108,10 +124,12 @@ export default function App() {
     }, AUTO_REFRESH_MS);
     return () => clearInterval(interval);
   }, [loadByCoords]);
+
   const handleSubmit = (e) => {
     e.preventDefault();
     searchCity(cityInput);
   };
+
   const handleGeolocate = () => {
     if (!navigator.geolocation) {
       setError("Geolocation is not supported by your browser.");
@@ -138,6 +156,7 @@ export default function App() {
       }
     );
   };
+
   const handleRefresh = () => {
     if (activePlaceRef.current) {
       loadByCoords(activePlaceRef.current, false);
@@ -145,32 +164,46 @@ export default function App() {
       searchCity(cityInput || DEFAULT_CITY);
     }
   };
+
   const handleToggleUnit = useCallback(() => {
     setUnit((prev) => (prev === "C" ? "F" : "C"));
   }, []);
-  const handleToggleTheme = () => {
-    setThemeOverride((prev) => {
-      const current =
-        prev === "light" ? true : prev === "dark" ? false : autoIsDay;
-      return current ? "dark" : "light";
+
+  const handleToggleCardMode = useCallback(() => {
+    setCardMode((prev) => {
+      const next = prev === "glass" ? "colored" : "glass";
+      try {
+        localStorage.setItem(CARD_MODE_KEY, next);
+      } catch {}
+      return next;
     });
-  };
-  const today = weather?.daily
-    ? {
-        temperature_2m_max: weather.daily.temperature_2m_max?.[0],
-        temperature_2m_min: weather.daily.temperature_2m_min?.[0],
-        sunrise: weather.daily.sunrise?.[0],
-        sunset: weather.daily.sunset?.[0],
-        uv_index_max: weather.daily.uv_index_max?.[0],
-        precipitation_probability_max: weather.daily.precipitation_probability_max?.[0],
-      }
-    : null;
+  }, []);
+
+  const today = useMemo(() => {
+    if (!weather?.daily?.time) return null;
+    const todayKey = getLocalDateKey(weather?.current?.time);
+    const foundIdx = weather.daily.time.findIndex((d) => d === todayKey);
+    const idx = foundIdx >= 0 ? foundIdx : Math.min(3, weather.daily.time.length - 1);
+    return {
+      temperature_2m_max: weather.daily.temperature_2m_max?.[idx],
+      temperature_2m_min: weather.daily.temperature_2m_min?.[idx],
+      sunrise: weather.daily.sunrise?.[idx],
+      sunset: weather.daily.sunset?.[idx],
+      uv_index_max: weather.daily.uv_index_max?.[idx],
+      precipitation_probability_max:
+        weather.daily.precipitation_probability_max?.[idx],
+    };
+  }, [weather]);
+
   return (
     <ThemeProvider theme={activeTheme}>
       <CssBaseline />
+      <WeatherEffectLayer climate={climateTokens} />
       <Container
         maxWidth="lg"
         sx={{
+          position: "relative",
+          zIndex: 1,
           py: { xs: 2, sm: 3, md: 4 },
           px: { xs: 1.5, sm: 2.5, md: 3 },
           display: "flex",
@@ -191,8 +224,8 @@ export default function App() {
           loading={loading}
           lastUpdated={lastUpdated}
           error={error}
-          isDayMode={isDayMode}
-          onToggleTheme={handleToggleTheme}
+          cardMode={cardMode}
+          onToggleCardMode={handleToggleCardMode}
         />
         {loading && !weather ? (
           <Box
@@ -206,10 +239,12 @@ export default function App() {
               <Skeleton variant="rounded" height={220} sx={{ borderRadius: 6 }} />
               <Skeleton variant="rounded" height={170} sx={{ borderRadius: 6 }} />
               <Skeleton variant="rounded" height={210} sx={{ borderRadius: 6 }} />
+              <Skeleton variant="rounded" height={170} sx={{ borderRadius: 6 }} />
             </Box>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
-              <Skeleton variant="rounded" height={280} sx={{ borderRadius: 6 }} />
-              <Skeleton variant="rounded" height={300} sx={{ borderRadius: 6 }} />
+              <Skeleton variant="rounded" height={520} sx={{ borderRadius: 6 }} />
+              <Skeleton variant="rounded" height={190} sx={{ borderRadius: 6 }} />
+              <Skeleton variant="rounded" height={110} sx={{ borderRadius: 6 }} />
             </Box>
           </Box>
         ) : (
@@ -220,30 +255,60 @@ export default function App() {
                 display: "grid",
                 gridTemplateColumns: { xs: "1fr", lg: "1.45fr 1fr" },
                 gap: { xs: 2, sm: 2.5 },
-                alignItems: "start",
+                alignItems: "stretch",
               }}
             >
-              <Box sx={{ display: "flex", flexDirection: "column", gap: { xs: 2, sm: 2.5 }, minWidth: 0 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: { xs: 2, sm: 2.5 },
+                  minWidth: 0,
+                  height: "100%",
+                }}
+              >
                 <HeroSection
                   place={place}
                   current={weather.current}
                   today={today}
                   unit={unit}
                   onToggleUnit={handleToggleUnit}
-                  isDayMode={isDayMode}
+                  isDayMode={climateTokens.isDay}
                 />
                 <HourlyForecast hourly={weather.hourly} unit={unit} />
                 <HourlyDetails hourly={weather.hourly} />
-                <ExtraInsights current={weather.current} today={today} />
+                <DailyForecast
+                  daily={weather.daily}
+                  currentTime={weather.current?.time}
+                  unit={unit}
+                />
+                <InsightsCard
+                  current={weather.current}
+                  today={today}
+                  airQuality={airQuality}
+                  isDay={climateTokens.isDay}
+                />
               </Box>
-              <Box sx={{ display: "flex", flexDirection: "column", gap: { xs: 2, sm: 2.5 }, minWidth: 0 }}>
-                <DailyForecast daily={weather.daily} unit={unit} />
+              <Box
+                sx={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: { xs: 2, sm: 2.5 },
+                  minWidth: 0,
+                  height: "100%",
+                }}
+              >
                 <CurrentConditions
                   current={weather.current}
                   today={today}
+                  airQuality={airQuality}
                   unit={unit}
                 />
                 <SunriseSunset today={today} />
+                <MoonPhaseCard
+                  currentTime={weather.current?.time}
+                  today={today}
+                />
               </Box>
             </Box>
           )

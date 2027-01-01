@@ -1,88 +1,73 @@
 import React, { useMemo } from "react";
-function seededDrops(count, seedOffset = 0) {
-  const drops = [];
-  for (let i = 0; i < count; i += 1) {
-    const r1 = Math.sin((i + 1 + seedOffset) * 12.9898) * 43758.5453;
-    const r2 = Math.sin((i + 1 + seedOffset) * 78.233) * 43758.5453;
-    const r3 = Math.sin((i + 1 + seedOffset) * 39.425) * 43758.5453;
-    const rand1 = r1 - Math.floor(r1);
-    const rand2 = r2 - Math.floor(r2);
-    const rand3 = r3 - Math.floor(r3);
-    drops.push({
-      id: `${seedOffset}-${i}`,
-      left: `${(i / count) * 100 + rand1 * 3}%`,
-      delay: `${rand2 * 1.4}s`,
-      duration: `${0.55 + rand3 * 0.35}s`,
-    });
-  }
-  return drops;
+
+function seeded(i, salt) {
+  const x = Math.sin((i + 1) * salt) * 43758.5453;
+  return x - Math.floor(x);
 }
-export default function Raining({ intensity = "normal", isDay = 1 }) {
-  const { frontDrops, backDrops } = useMemo(() => {
-    const count =
-      intensity === "light" ? 16 : intensity === "heavy" ? 38 : 26;
-    return {
-      frontDrops: seededDrops(count, 10),
-      backDrops: seededDrops(Math.max(10, Math.round(count * 0.7)), 100),
-    };
-  }, [intensity]);
-  const themeClass = isDay ? "wx-rain-day" : "wx-rain-night";
+
+export default function Raining({ intensity = "normal", angle = 13, dropCount }) {
+  const drops = useMemo(() => {
+    const base =
+      intensity === "light" ? 84 : intensity === "heavy" ? 175 : 138;
+    const count = dropCount ? Math.max(dropCount, base) : base;
+
+    const list = [];
+    for (let i = 0; i < count; i += 1) {
+      const depthRoll = seeded(i, 12.9898);
+      const layer = depthRoll < 0.4 ? 0 : depthRoll < 0.76 ? 1 : 2;
+      const baseHeight =
+        intensity === "light"
+          ? 24 + layer * 14
+          : intensity === "heavy"
+          ? 56 + layer * 28
+          : 40 + layer * 22;
+      const baseDur =
+        intensity === "light"
+          ? 1.55 - layer * 0.3
+          : intensity === "heavy"
+          ? 0.7 - layer * 0.14
+          : 0.96 - layer * 0.2;
+
+      list.push({
+        id: `rd-${intensity}-${i}`,
+        left: `${seeded(i, 78.233) * 100}%`,
+        height: `${baseHeight + seeded(i, 39.425) * 18}px`,
+        width: layer === 2 ? "1.9px" : layer === 1 ? "1.3px" : "0.95px",
+        opacity:
+          intensity === "light"
+            ? 0.24 + layer * 0.16
+            : 0.26 + layer * 0.24,
+        duration: `${baseDur + seeded(i, 21.71) * 0.24}s`,
+        delay: `-${seeded(i, 53.17) * 2.6}s`,
+      });
+    }
+    return list;
+  }, [intensity, dropCount]);
+
+  const variantClass =
+    intensity === "light"
+      ? "wx-rain-drop-light"
+      : intensity === "heavy"
+      ? "wx-rain-drop-heavy"
+      : "wx-rain-drop-normal";
+
   return (
-    <div className={`wx-rain ${themeClass}`} aria-hidden="true">
-      <div className="wx-rain-layer wx-rain-back">
-        {backDrops.map((d) => (
+    <div className="wx-scene-wrap" aria-hidden="true">
+      <div className="wx-rain-haze" />
+      <div className="wx-rain-plane" style={{ "--rain-angle": `${angle}deg` }}>
+        {drops.map((d) => (
           <div
             key={d.id}
-            className="wx-rain-drop"
+            className={`wx-rain-drop ${variantClass}`}
             style={{
               left: d.left,
-              animationDelay: d.delay,
+              width: d.width,
+              height: d.height,
+              opacity: d.opacity,
               animationDuration: d.duration,
-            }}
-          >
-            <div
-              className="wx-rain-stem"
-              style={{
-                animationDelay: d.delay,
-                animationDuration: d.duration,
-              }}
-            />
-            <div
-              className="wx-rain-splat"
-              style={{
-                animationDelay: d.delay,
-                animationDuration: d.duration,
-              }}
-            />
-          </div>
-        ))}
-      </div>
-      <div className="wx-rain-layer">
-        {frontDrops.map((d) => (
-          <div
-            key={d.id}
-            className="wx-rain-drop"
-            style={{
-              left: d.left,
               animationDelay: d.delay,
-              animationDuration: d.duration,
             }}
-          >
-            <div
-              className="wx-rain-stem"
-              style={{
-                animationDelay: d.delay,
-                animationDuration: d.duration,
-              }}
-            />
-            <div
-              className="wx-rain-splat"
-              style={{
-                animationDelay: d.delay,
-                animationDuration: d.duration,
-              }}
-            />
-          </div>
+          />
         ))}
       </div>
     </div>

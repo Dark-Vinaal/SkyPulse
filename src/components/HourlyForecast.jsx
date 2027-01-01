@@ -1,15 +1,19 @@
 import React from "react";
 import { Card, CardContent, Box, Typography, useTheme } from "@mui/material";
-import WeatherIcon from "./WeatherIcon";
+import AnimatedWeatherIcon from "./AnimatedWeatherIcon";
 import { convertTemp, getWeatherInfo } from "../services/weatherApi";
+
 export default function HourlyForecast({ hourly, unit }) {
   const theme = useTheme();
   const isLight = theme.palette.mode === "light";
+  const surface = theme.climate.surface;
+
   if (!hourly || !hourly.time) return null;
   const now = new Date();
   const currentHourIndex = hourly.time.findIndex((t) => new Date(t) >= now);
   const startIndex = currentHourIndex > 0 ? currentHourIndex - 1 : 0;
   const items = hourly.time.slice(startIndex, startIndex + 24);
+
   return (
     <Card>
       <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
@@ -27,8 +31,8 @@ export default function HourlyForecast({ hourly, unit }) {
             "&::-webkit-scrollbar-track": { bgcolor: "transparent" },
             "&::-webkit-scrollbar-thumb": {
               bgcolor: isLight
-                ? "rgba(15,23,42,0.16)"
-                : "rgba(255,255,255,0.12)",
+                ? "rgba(15,23,42,0.18)"
+                : "rgba(255,255,255,0.18)",
               borderRadius: 999,
             },
           }}
@@ -45,6 +49,7 @@ export default function HourlyForecast({ hourly, unit }) {
             const info = getWeatherInfo(hourly.weather_code[dataIdx]);
             const hour = date.getHours();
             const isDay = hour >= 6 && hour < 19 ? 1 : 0;
+
             return (
               <Box
                 key={timeStr}
@@ -59,16 +64,11 @@ export default function HourlyForecast({ hourly, unit }) {
                   py: 1.5,
                   px: 1,
                   borderRadius: "18px",
-                  bgcolor: isNow
-                    ? isLight
-                      ? "rgba(30, 136, 229, 0.1)"
-                      : "rgba(100, 181, 246, 0.12)"
-                    : "transparent",
+                  background: isNow ? surface.activeBg : "transparent",
                   border: isNow
-                    ? isLight
-                      ? "1px solid rgba(30, 136, 229, 0.25)"
-                      : "1px solid rgba(100, 181, 246, 0.28)"
+                    ? `1px solid ${surface.activeBorder}`
                     : "1px solid transparent",
+                  transition: "background 0.35s ease, border-color 0.35s ease",
                 }}
               >
                 <Typography
@@ -83,7 +83,7 @@ export default function HourlyForecast({ hourly, unit }) {
                 >
                   {label}
                 </Typography>
-                <WeatherIcon icon={info.icon} isDay={isDay} sx={{ fontSize: 26 }} />
+                <AnimatedWeatherIcon icon={info.icon} isDay={isDay} size={34} />
                 <Typography
                   variant="caption"
                   sx={{

@@ -1,8 +1,12 @@
 import React from "react";
 import { Card, CardContent, Box, Typography, useTheme } from "@mui/material";
+
 export default function SunriseSunset({ today }) {
   const theme = useTheme();
   const isLight = theme.palette.mode === "light";
+  const surface = theme.climate.surface;
+  const sunColor = theme.palette.secondary.main;
+
   if (!today || !today.sunrise || !today.sunset) return null;
   const sunriseDate = new Date(today.sunrise);
   const sunsetDate = new Date(today.sunset);
@@ -16,6 +20,7 @@ export default function SunriseSunset({ today }) {
   const t = progress;
   const sunX = (1 - t) * (1 - t) * 20 + 2 * (1 - t) * t * 140 + t * t * 260;
   const sunY = (1 - t) * (1 - t) * 90 + 2 * (1 - t) * t * 10 + t * t * 90;
+
   return (
     <Card>
       <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
@@ -33,9 +38,7 @@ export default function SunriseSunset({ today }) {
               y1="90"
               x2="268"
               y2="90"
-              stroke={
-                isLight ? "rgba(15,23,42,0.14)" : "rgba(255,255,255,0.12)"
-              }
+              stroke={surface.barTrack}
               strokeWidth="1.5"
               strokeDasharray="4 4"
             />
@@ -44,20 +47,20 @@ export default function SunriseSunset({ today }) {
               fill="none"
               stroke={
                 isLight
-                  ? "rgba(245, 158, 11, 0.45)"
-                  : "rgba(255, 213, 79, 0.35)"
+                  ? "rgba(229, 137, 45, 0.5)"
+                  : "rgba(255, 213, 79, 0.42)"
               }
               strokeWidth="2.5"
             />
-            <circle cx={sunX} cy={sunY} r="8" fill={isLight ? "#f59e0b" : "#ffd54f"} />
+            <circle cx={sunX} cy={sunY} r="8" fill={sunColor} />
             <circle
               cx={sunX}
               cy={sunY}
               r="14"
               fill={
                 isLight
-                  ? "rgba(245, 158, 11, 0.22)"
-                  : "rgba(255, 213, 79, 0.2)"
+                  ? "rgba(245, 158, 11, 0.24)"
+                  : "rgba(255, 213, 79, 0.22)"
               }
             />
           </svg>

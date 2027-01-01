@@ -1,75 +1,67 @@
-import { createTheme } from "@mui/material/styles";
-const nightTheme = createTheme({
-  palette: {
-    mode: "dark",
-    background: {
-      default: "#1f252c",
-      paper: "#191f26",
-    },
-    primary: {
-      main: "#64b5f6",
-      light: "#90caf9",
-      dark: "#4fc3f7",
-    },
-    secondary: {
-      main: "#ffd54f",
-      dark: "#ffca28",
-    },
-    success: {
-      main: "#aed581",
-      light: "#dcedc8",
-    },
-    text: {
-      primary: "#f1f5f9",
-      secondary: "#9aa8b8",
-    },
-    divider: "rgba(255, 255, 255, 0.06)",
+export const nightThemeTokens = {
+  id: "night",
+  label: "Clear Night",
+  scene: "night",
+  ground: "none",
+  groundIntensity: 0,
+  mode: "dark",
+  skyGradient:
+    "linear-gradient(175deg, #040712 0%, #0a1228 42%, #132044 78%, #1a2d5a 100%)",
+  accent: "#60a5fa",
+  accentLight: "#93c5fd",
+  secondary: "#fde047",
+  success: "#a3e635",
+  humidityAccent: "#22d3ee",
+  textPrimary: "#f2f6ff",
+  textSecondary: "#a8bedc",
+  divider: "rgba(147, 197, 253, 0.15)",
+  glass: {
+    cardBg: "rgba(10, 18, 38, 0.38)",
+    heroBg: "rgba(8, 15, 34, 0.3)",
+    tileBg: "rgba(147, 197, 253, 0.05)",
+    navBg: "rgba(10, 18, 38, 0.48)",
+    searchBg: "rgba(255, 255, 255, 0.07)",
+    controlBg: "rgba(255, 255, 255, 0.07)",
+    border: "rgba(147, 197, 253, 0.2)",
+    highlight: "inset 0 1px 0 rgba(255, 255, 255, 0.2)",
+    shadow: "0 12px 38px rgba(0, 0, 0, 0.44)",
+    chipBg: "rgba(147, 197, 253, 0.08)",
+    chipHover: "rgba(96, 165, 250, 0.22)",
+    activeBg: "rgba(96, 165, 250, 0.2)",
+    activeBorder: "rgba(147, 197, 253, 0.45)",
+    trackBg: "rgba(255, 255, 255, 0.08)",
+    barTrack: "rgba(255, 255, 255, 0.1)",
+    cloudinessBg:
+      "linear-gradient(90deg, rgba(96, 165, 250, 0.14) 0%, rgba(10, 18, 38, 0.36) 50%, rgba(34, 211, 238, 0.1) 100%)",
+    backdrop: "blur(18px) saturate(165%)",
+    isGlass: true,
   },
-  typography: {
-    fontFamily: '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif',
-    h1: { fontWeight: 700, letterSpacing: "-0.04em" },
-    h2: { fontWeight: 700, letterSpacing: "-0.02em" },
-    h6: { fontWeight: 600, fontSize: "0.95rem" },
-    body2: { color: "#9aa8b8" },
+  colored: {
+    cardBg: "rgba(18, 31, 62, 0.9)",
+    heroBg:
+      "linear-gradient(145deg, rgba(24, 44, 88, 0.95) 0%, rgba(13, 24, 52, 0.96) 100%)",
+    tileBg: "rgba(28, 49, 94, 0.72)",
+    navBg: "rgba(16, 28, 56, 0.94)",
+    searchBg: "rgba(26, 44, 84, 0.92)",
+    controlBg: "rgba(26, 44, 84, 0.92)",
+    border: "rgba(96, 165, 250, 0.26)",
+    highlight: "inset 0 1px 0 rgba(147, 197, 253, 0.16)",
+    shadow: "0 14px 36px rgba(2, 6, 18, 0.52)",
+    chipBg: "rgba(20, 36, 70, 0.92)",
+    chipHover: "rgba(34, 60, 114, 0.96)",
+    activeBg: "rgba(96, 165, 250, 0.24)",
+    activeBorder: "rgba(147, 197, 253, 0.52)",
+    trackBg: "rgba(255, 255, 255, 0.08)",
+    barTrack: "rgba(255, 255, 255, 0.12)",
+    cloudinessBg:
+      "linear-gradient(90deg, rgba(30, 62, 118, 0.58) 0%, rgba(18, 31, 62, 0.92) 55%, rgba(20, 74, 108, 0.52) 100%)",
+    backdrop: "blur(8px) saturate(125%)",
+    isGlass: false,
   },
-  shape: {
-    borderRadius: 24,
+  fx: {
+    starDensity: 1,
+    cometRate: 1,
   },
-  components: {
-    MuiCssBaseline: {
-      styleOverrides: {
-        body: {
-          backgroundColor: "#1f252c",
-          backgroundImage:
-            "radial-gradient(circle at 15% 0%, #26303c 0%, #1f252c 48%, #181e24 100%)",
-          minHeight: "100vh",
-          color: "#f1f5f9",
-          WebkitFontSmoothing: "antialiased",
-          transition: "background-color 0.45s ease, color 0.3s ease",
-        },
-      },
-    },
-    MuiCard: {
-      styleOverrides: {
-        root: {
-          backgroundColor: "#191f26",
-          backgroundImage: "none",
-          border: "1px solid rgba(255, 255, 255, 0.06)",
-          borderRadius: 24,
-          boxShadow: "0 8px 24px rgba(0, 0, 0, 0.22)",
-          transition:
-            "background-color 0.4s ease, border-color 0.35s ease, box-shadow 0.35s ease",
-        },
-      },
-    },
-    MuiChip: {
-      styleOverrides: {
-        root: {
-          borderRadius: 999,
-          fontWeight: 600,
-        },
-      },
-    },
-  },
-});
-export default nightTheme;
+};
+
+export default nightThemeTokens;

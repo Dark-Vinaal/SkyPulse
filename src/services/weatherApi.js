@@ -1,5 +1,7 @@
 const GEOCODING_API_URL = "https://geocoding-api.open-meteo.com/v1/search";
 const FORECAST_API_URL = "https://api.open-meteo.com/v1/forecast";
+const AIR_QUALITY_API_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
+
 export const WEATHER_CODES = {
   0: { label: "Clear", icon: "clear" },
   1: { label: "Mostly clear", icon: "partly_cloudy" },
@@ -30,9 +32,11 @@ export const WEATHER_CODES = {
   96: { label: "Thunderstorm with hail", icon: "thunder" },
   99: { label: "Heavy thunderstorm", icon: "thunder" },
 };
+
 export function getWeatherInfo(code) {
   return WEATHER_CODES[code] || { label: "Cloudy", icon: "cloudy" };
 }
+
 export function convertTemp(celsius, unit = "C") {
   if (celsius === null || celsius === undefined || Number.isNaN(celsius)) {
     return "--";
@@ -40,11 +44,18 @@ export function convertTemp(celsius, unit = "C") {
   const value = unit === "F" ? (celsius * 9) / 5 + 32 : celsius;
   return Math.round(value);
 }
+
+export function kmhToMph(kmh) {
+  if (kmh === null || kmh === undefined || Number.isNaN(kmh)) return 0;
+  return Math.round(kmh * 0.621371 * 10) / 10;
+}
+
 export function getWindDirectionLabel(degrees) {
   if (degrees === null || degrees === undefined) return "N";
   const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
   return dirs[Math.round(degrees / 45) % 8];
 }
+
 export function getUvCategory(uv) {
   if (uv === null || uv === undefined) return "Low";
   if (uv < 3) return "Low";
@@ -53,6 +64,57 @@ export function getUvCategory(uv) {
   if (uv < 11) return "Very High";
   return "Extreme";
 }
+
+export function getAqiInfo(aqi) {
+  if (aqi === null || aqi === undefined || Number.isNaN(aqi)) {
+    return { label: "N/A", color: "#94a3b8", pct: 0, severe: false };
+  }
+  const val = Math.round(aqi);
+  if (val <= 50) {
+    return { label: "Good", color: "#22c55e", pct: Math.max(8, (val / 300) * 100), severe: false };
+  }
+  if (val <= 100) {
+    return { label: "Moderate", color: "#eab308", pct: (val / 300) * 100, severe: false };
+  }
+  if (val <= 150) {
+    return { label: "Sensitive", color: "#f97316", pct: (val / 300) * 100, severe: false };
+  }
+  if (val <= 200) {
+    return { label: "Poor", color: "#ef4444", pct: (val / 300) * 100, severe: true };
+  }
+  return { label: "Hazardous", color: "#a855f7", pct: Math.min(100, (val / 300) * 100), severe: true };
+}
+
+export function getPollenLevel(value) {
+  if (value === null || value === undefined || Number.isNaN(value) || value <= 0) {
+    return "None";
+  }
+  if (value < 15) return "Low";
+  if (value < 90) return "Moderate";
+  return "High";
+}
+
+export function getDewPointComfort(dewC) {
+  if (dewC === null || dewC === undefined || Number.isNaN(dewC)) return "Comfortable";
+  if (dewC < 10) return "Dry";
+  if (dewC < 16) return "Comfortable";
+  if (dewC < 20) return "Humid";
+  if (dewC < 24) return "Muggy";
+  return "Oppressive";
+}
+
+export function getVisibilityInfo(meters) {
+  if (meters === null || meters === undefined || Number.isNaN(meters)) {
+    return { km: "--", label: "Unavailable" };
+  }
+  const km = meters / 1000;
+  let label = "Excellent";
+  if (km < 2) label = "Poor";
+  else if (km < 6) label = "Moderate";
+  else if (km < 12) label = "Good";
+  return { km: km.toFixed(km >= 10 ? 1 : 2), label };
+}
+
 export async function findCity(name) {
   const trimmed = name.trim();
   if (!trimmed) {
@@ -81,6 +143,7 @@ export async function findCity(name) {
     longitude: place.longitude,
   };
 }
+
 export async function getWeather(lat, lon) {
   const params = new URLSearchParams({
     latitude: String(lat),
@@ -97,6 +160,7 @@ export async function getWeather(lat, lon) {
       "wind_direction_10m",
       "dew_point_2m",
       "cloud_cover",
+      "visibility",
     ].join(","),
     hourly: [
       "temperature_2m",
@@ -115,9 +179,12 @@ export async function getWeather(lat, lon) {
       "sunset",
       "uv_index_max",
       "precipitation_probability_max",
+      "precipitation_sum",
+      "wind_speed_10m_max",
     ].join(","),
     timezone: "auto",
-    forecast_days: "5",
+    past_days: "3",
+    forecast_days: "8",
   });
   const url = `${FORECAST_API_URL}?${params.toString()}`;
   let response;
@@ -130,4 +197,32 @@ export async function getWeather(lat, lon) {
     throw new Error("Network problem. Check your connection.");
   }
   return response.json();
+}
+
+export async function getAirQuality(lat, lon) {
+  const params = new URLSearchParams({
+    latitude: String(lat),
+    longitude: String(lon),
+    current: [
+      "us_aqi",
+      "pm2_5",
+      "pm10",
+      "ozone",
+      "nitrogen_dioxide",
+      "sulphur_dioxide",
+      "alder_pollen",
+      "birch_pollen",
+      "grass_pollen",
+      "ragweed_pollen",
+    ].join(","),
+    timezone: "auto",
+  });
+  const url = `${AIR_QUALITY_API_URL}?${params.toString()}`;
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    return await response.json();
+  } catch {
+    return null;
+  }
 }

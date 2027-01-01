@@ -14,8 +14,8 @@ import LocationOnRoundedIcon from "@mui/icons-material/LocationOnRounded";
 import MyLocationRoundedIcon from "@mui/icons-material/MyLocationRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
-import LightModeRoundedIcon from "@mui/icons-material/LightModeRounded";
-import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
+import BlurOnRoundedIcon from "@mui/icons-material/BlurOnRounded";
+import PaletteRoundedIcon from "@mui/icons-material/PaletteRounded";
 import skyPulseLogo from "../public/assets/SkyPulse-logo.png";
 import LogoLoop from "./LogoLoop";
 
@@ -68,11 +68,13 @@ export default function TopBar({
   loading,
   lastUpdated,
   error,
-  isDayMode,
-  onToggleTheme,
+  cardMode,
+  onToggleCardMode,
 }) {
   const theme = useTheme();
   const isLight = theme.palette.mode === "light";
+  const surface = theme.climate.surface;
+  const isGlass = cardMode === "glass";
   const [spinTick, setSpinTick] = useState(0);
 
   const handleRefreshClick = () => {
@@ -96,14 +98,18 @@ export default function TopBar({
             disabled={loading}
             onClick={() => onQuickCity(city.query)}
             sx={{
-              bgcolor: "background.paper",
+              background: surface.chipBg,
+              backgroundColor: "transparent",
+              backdropFilter: surface.backdrop,
+              WebkitBackdropFilter: surface.backdrop,
               color: "text.secondary",
-              border: "1px solid",
-              borderColor: "divider",
+              border: `1px solid ${surface.border}`,
               fontSize: "0.78rem",
               height: 28,
+              transition:
+                "background 0.25s ease, border-color 0.25s ease, color 0.25s ease",
               "&:hover": {
-                bgcolor: isLight ? "#e2ecf7" : "#2b323b",
+                background: surface.chipHover,
                 borderColor: theme.palette.primary.main,
                 color: "text.primary",
               },
@@ -111,35 +117,30 @@ export default function TopBar({
           />
         ),
       })),
-    [loading, isLight, theme.palette.primary.main, onQuickCity]
+    [loading, surface, theme.palette.primary.main, onQuickCity]
   );
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-      {/* Floating Oval / Pill Navbar Container */}
       <Paper
         elevation={0}
         sx={{
           borderRadius: { xs: "28px", md: "999px" },
           px: { xs: 2, md: 3 },
           py: 1.25,
-          bgcolor: isLight
-            ? "rgba(255, 255, 255, 0.92)"
-            : "rgba(25, 31, 38, 0.92)",
-          backdropFilter: "blur(14px)",
-          border: `1px solid ${
-            isLight ? "rgba(15, 23, 42, 0.06)" : "rgba(255, 255, 255, 0.08)"
-          }`,
-          boxShadow: isLight
-            ? "0 8px 30px rgba(15, 23, 42, 0.08)"
-            : "0 8px 30px rgba(0, 0, 0, 0.35)",
+          background: surface.navBg,
+          backgroundColor: "transparent",
+          backdropFilter: surface.backdrop,
+          WebkitBackdropFilter: surface.backdrop,
+          border: `1px solid ${surface.border}`,
+          boxShadow: `${surface.shadow}, ${surface.highlight}`,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           flexWrap: { xs: "wrap", md: "nowrap" },
           gap: { xs: 1.25, md: 2 },
           transition:
-            "background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease",
+            "background 0.45s ease, border-color 0.35s ease, box-shadow 0.35s ease",
         }}
       >
         <Box
@@ -190,7 +191,6 @@ export default function TopBar({
           </Typography>
         </Box>
 
-        {/* Center: Compact Search Bar */}
         <Paper
           component="form"
           onSubmit={onSubmit}
@@ -202,20 +202,19 @@ export default function TopBar({
             display: "flex",
             alignItems: "center",
             gap: 0.75,
-            bgcolor: isLight ? "#f1f5fb" : "#242c36",
-            border: `1px solid ${
-              isLight ? "rgba(15, 23, 42, 0.08)" : "rgba(255, 255, 255, 0.08)"
-            }`,
+            background: surface.searchBg,
+            backgroundColor: "transparent",
+            border: `1px solid ${surface.border}`,
             borderRadius: "999px",
             px: { xs: 1.5, sm: 1.75 },
             py: 0.4,
             transition:
-              "background-color 0.35s ease, border-color 0.2s ease, box-shadow 0.2s ease",
+              "background 0.4s ease, border-color 0.2s ease, box-shadow 0.2s ease",
             "&:focus-within": {
               borderColor: theme.palette.primary.main,
               boxShadow: isLight
-                ? "0 0 0 3px rgba(30, 136, 229, 0.14)"
-                : "0 0 0 3px rgba(100, 181, 246, 0.16)",
+                ? "0 0 0 3px rgba(30, 136, 229, 0.16)"
+                : "0 0 0 3px rgba(100, 181, 246, 0.2)",
             },
           }}
         >
@@ -251,8 +250,8 @@ export default function TopBar({
                   "&:hover": {
                     color: "text.primary",
                     bgcolor: isLight
-                      ? "rgba(15,23,42,0.06)"
-                      : "rgba(255,255,255,0.08)",
+                      ? "rgba(15,23,42,0.08)"
+                      : "rgba(255,255,255,0.12)",
                   },
                 }}
               >
@@ -269,7 +268,7 @@ export default function TopBar({
                 size="small"
                 sx={{
                   bgcolor: theme.palette.primary.main,
-                  color: isLight ? "#ffffff" : "#0f172a",
+                  color: isLight ? "#ffffff" : "#0b1420",
                   "&:hover": { bgcolor: theme.palette.primary.light },
                   "&.Mui-disabled": {
                     bgcolor: isLight
@@ -285,7 +284,6 @@ export default function TopBar({
           </Tooltip>
         </Paper>
 
-        {/* Right: Theme Toggle + Spinning Refresh */}
         <Box
           sx={{
             display: "flex",
@@ -297,34 +295,36 @@ export default function TopBar({
         >
           <Tooltip
             title={
-              isDayMode
-                ? "Day theme active — Switch to Night mode"
-                : "Night theme active — Switch to Day mode"
+              isGlass ? "Switch to Colored cards" : "Switch to Glass cards"
             }
             arrow
           >
             <IconButton
-              onClick={onToggleTheme}
-              aria-label="Toggle day and night theme"
+              onClick={onToggleCardMode}
+              aria-label={
+                isGlass ? "Switch to Colored cards" : "Switch to Glass cards"
+              }
+              aria-pressed={!isGlass}
               sx={{
                 width: 40,
                 height: 40,
-                bgcolor: isLight
-                  ? "rgba(241, 245, 251, 0.9)"
-                  : "rgba(36, 44, 54, 0.9)",
-                border: `1px solid ${
-                  isLight ? "rgba(15, 23, 42, 0.08)" : "rgba(255, 255, 255, 0.1)"
-                }`,
-                color: isDayMode ? "#f59e0b" : "#90caf9",
+                background: surface.controlBg,
+                border: `1px solid ${surface.border}`,
+                color: isGlass
+                  ? theme.palette.primary.main
+                  : theme.palette.secondary.main,
+                transition:
+                  "transform 0.22s ease, background 0.3s ease, border-color 0.22s ease, color 0.22s ease",
                 "&:hover": {
                   borderColor: theme.palette.primary.main,
+                  transform: "translateY(-1px)",
                 },
               }}
             >
-              {isDayMode ? (
-                <LightModeRoundedIcon fontSize="small" />
+              {isGlass ? (
+                <BlurOnRoundedIcon fontSize="small" />
               ) : (
-                <DarkModeRoundedIcon fontSize="small" />
+                <PaletteRoundedIcon fontSize="small" />
               )}
             </IconButton>
           </Tooltip>
@@ -338,27 +338,21 @@ export default function TopBar({
                 sx={{
                   width: 40,
                   height: 40,
-                  bgcolor: isLight
-                    ? "rgba(241, 245, 251, 0.9)"
-                    : "rgba(36, 44, 54, 0.9)",
-                  border: `1px solid ${
-                    isLight ? "rgba(15, 23, 42, 0.08)" : "rgba(255, 255, 255, 0.1)"
-                  }`,
+                  background: surface.controlBg,
+                  border: `1px solid ${surface.border}`,
                   color: "text.primary",
                   transition:
-                    "transform 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease",
+                    "transform 0.22s ease, background 0.3s ease, border-color 0.22s ease, box-shadow 0.22s ease",
                   "&:hover": {
                     borderColor: theme.palette.primary.main,
                     transform: "translateY(-1px)",
                     boxShadow: isLight
-                      ? "0 4px 12px rgba(30, 136, 229, 0.16)"
+                      ? "0 4px 12px rgba(30, 136, 229, 0.18)"
                       : "0 4px 12px rgba(0, 0, 0, 0.35)",
                   },
                   "&.Mui-disabled": {
                     color: "text.secondary",
-                    borderColor: isLight
-                      ? "rgba(15, 23, 42, 0.08)"
-                      : "rgba(255, 255, 255, 0.06)",
+                    borderColor: surface.border,
                   },
                   "@keyframes refreshSpin": {
                     "0%": { transform: "rotate(0deg)" },
@@ -383,7 +377,6 @@ export default function TopBar({
         </Box>
       </Paper>
 
-      {/* Slim Status + Moving Cities Loop */}
       <Box
         sx={{
           display: "flex",
@@ -400,6 +393,7 @@ export default function TopBar({
             color: "text.secondary",
             whiteSpace: "nowrap",
             flexShrink: 0,
+            fontWeight: 500,
           }}
         >
           {lastUpdated || "Fetching live climate data..."}
@@ -426,9 +420,12 @@ export default function TopBar({
           variant={isLight ? "standard" : "filled"}
           sx={{
             borderRadius: 3,
-            bgcolor: isLight ? undefined : "rgba(239, 68, 68, 0.16)",
-            color: isLight ? undefined : "#fecaca",
-            border: "1px solid rgba(239, 68, 68, 0.35)",
+            bgcolor: isLight
+              ? "rgba(254, 242, 242, 0.86)"
+              : "rgba(127, 29, 29, 0.42)",
+            backdropFilter: "blur(14px)",
+            color: isLight ? "#991b1b" : "#fecaca",
+            border: "1px solid rgba(239, 68, 68, 0.4)",
           }}
         >
           {error}
